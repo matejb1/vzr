@@ -3,7 +3,9 @@
 
 ### Predstavitev problema
 
-Sodo liho urejanje (angl. Odd-even sort) je vzporedni sortirni algoritem, kjer se globalno urejanje doseže z več zaporednimi primerjavami med sosednjimi elementi. Ideja je, da vsak proces hrani del podatkov (angl. chunk), nato pa v izmeničnih korakih primerjamo chunke podatkov pri sosednjih procesi. Po vsaki izmenjavi se del podatkov uredi na levo ali desno, dokler celoten seznam ni urejen.
+Sodo liho urejanje (angl. Odd-even sort) je vzporedni sortirni algoritem, kjer se globalno urejanje doseže z več zaporednimi primerjavami med sosednjimi elementi. 
+Ideja je, da vsak proces hrani del podatkov (angl. chunk), nato pa v izmeničnih korakih primerjamo chunke podatkov pri sosednjih procesi. 
+Po vsaki izmenjavi se del podatkov uredi na levo ali desno, dokler celoten seznam ni urejen.
 Problem smo rešili po naslednji psevdo kodi: 
 
 ```text
@@ -53,28 +55,80 @@ mpirun -np 4 python parallel-sort.py # mpirun -np ŠT_PROCESOV python parallel-s
 
 ## Analiza zmogljivosti
 
-Meritve so bile opravljene na procesorju: AMD Ryzen 5600x, z naloženim CachyOS Linux. Procesor ima le 6 jeder, vendar pri merjenju smo se držali, da merimo po jedrih, ki so potence števila 2. V tem primeru je to 1, 2 in 4, za 8 ali več procesorjev žal nemoremo izmeriti čas na temu računalniku. 
+Izmerili smo čase treh zagonov MPI programa z različnim številom procesom in velikostjo tabele (podatkov), ter nato izračunali povprečje.
+Prav tako smo izmerili tudi čas Pythonovega serijskega sorta ter sorta z uporabo Numbe. 
 
-### Čas merjenja urejanja na 1 procesorju 
+### Čas merjenja urejanja na 1 procesu 
 
-| Implementacija                  | Število elementov (N) | 1. zagon [s]      | 2. zagon [s]       | 3. zagon [s]       | Povprečje [s] | 
-|---------------------------------|-----------------------|-------------------|--------------------|--------------------|---------------|
-| Python: sorted()                | 1024 * 1024 * 128     | 124.04169392585754 | 121.3526246547699 | 123.7221691608429 | 123.038829247  |
-| Numpy: \*zgolj kot zanimivost | 1024 * 1024 * 128     | 1.850555419921875 | 1.8266305923461914 | 1.8001322746276855 | 1.8257727623  |
+| Število elementov (N) | 1. zagon [s] | 2. zagon [s] | 3. zagon [s] | Povprečje [s] | 
+|-----------------------|--------------|--------------|--------------|---------------|
+| 1024 * 1024 * 32      | 2.47         | 2.46         | 2.47         | 2.47          |
+| 1024 * 1024 * 64      | 5.18         | 5.22         | 5.22         | 5.21          |
+| 1024 * 1024 * 128     | 10.81        | 10.92        | 10.8         | 10.84         |
 
-### Čas merjenja urejanja na 2 procesorjih
+### Čas merjenja urejanja na 2 procesih
 
-| Implementacija | Število elementov (N) | 1. zagon [s]      | 2. zagon [s]       | 3. zagon [s]       | Povprečje [s] | 
-|----------------|-----------------------|-------------------|--------------------|--------------------|---------------|
-| MPI4PY         | 1024 * 1024 * 128     | 17.228549817 | 17.163166318 | 17.644399323 | 17.3453718193  |
-| MPI4PY + NUMBA | 1024 * 1024 * 128     | 1.0163001300000003 | 0.7900379440000003 |  0.784185769 | 0.86350794766  |
+| Število elementov (N) | 1. zagon [s] | 2. zagon [s] | 3. zagon [s] | Povprečje [s] | 
+|-----------------------|--------------|--------------|--------------|---------------|
+| 1024 * 1024 * 32      | 2.05         | 2.05         | 2.03         | 2.04          |
+| 1024 * 1024 * 64      | 4.26         | 4.29         | 4.25         | 4.27          |
+| 1024 * 1024 * 128     | 8.68         | 8.76         | 8.71         | 8.72          |
 
-### Čas merjenja urejanja na 4 procesorjih
+### Čas merjenja urejanja na 4 procesih
 
-| Implementacija | Število elementov (N) | 1. zagon [s]      | 2. zagon [s]       | 3. zagon [s]       | Povprečje [s] | 
-|----------------|-----------------------|-------------------|--------------------|--------------------|---------------|
-| MPI4PY         | 1024 * 1024 * 128     | 34.192627769 | 36.035159925 | 35.241846358000004 | 35.156544684  |
-| MPI4PY + NUMBA | 1024 * 1024 * 128     | 1.2151466709999998 | 0.9752828849999999 |  0.9713239929999999 | 1.05391784967  |
+| Število elementov (N) | 1. zagon [s] | 2. zagon [s] | 3. zagon [s] | Povprečje [s] | 
+|-----------------------|--------------|--------------|--------------|---------------|
+| 1024 * 1024 * 32      | 1.77         | 1.73         | 1.88         | 1.79          |
+| 1024 * 1024 * 64      | 3.94         | 3.86         | 3.84         | 3.88          |
+| 1024 * 1024 * 128     | 7.61         | 7.59         | 7.58         | 7.59          |
+
+### Čas merjenja urejanja na 8 procesih
+
+| Število elementov (N) | 1. zagon [s] | 2. zagon [s] | 3. zagon [s] | Povprečje [s] | 
+|-----------------------|--------------|--------------|--------------|---------------|
+| 1024 * 1024 * 32      | 2.61         | 2.67         | 2.76         | 2.68          |
+| 1024 * 1024 * 64      | 5.17         | 5.18         | 5.37         | 5.24          |
+| 1024 * 1024 * 128     | 12.64        | 12.77        | 12.04        | 12.48         |
+
+
+### Čas merjenja urejanja (serijsko)
+
+| Število elementov (N) | 1. zagon [s] | 2. zagon [s] | 3. zagon [s] | Povprečje [s] | 
+|-----------------------|--------------|--------------|--------------|---------------|
+| 1024 * 1024 * 32      | 2.43         | 2.44         | 2.45         | 2.44          |
+| 1024 * 1024 * 64      | 5.14         | 5.15         | 5.12         | 5.14          |
+| 1024 * 1024 * 128     | 10.78        | 10.77        | 10.76        | 10.77         |
+
+
+### Čas merjenja urejanja (Numba)
+
+| Število elementov (N) | 1. zagon [s] | 2. zagon [s] | 3. zagon [s] | Povprečje [s] | 
+|-----------------------|--------------|--------------|--------------|---------------|
+| 1024 * 1024 * 32      | 4.17         | 4.03         | 4.04         | 4.08          |
+| 1024 * 1024 * 64      | 7.27         | 7.32         | 7.36         | 7.32          |
+| 1024 * 1024 * 128     | 13.98        | 14.57        | 14.45        | 14.33         |
+
+---
+
+
+Naslednji grafi prikazujejo povprečni čas urejanja podatkov v primerjavi z število procesov v odvisnosti od velikosti tabele.
+
+
+![sort-32](./report/sort/so-32.png)
+
+![sort-32](./report/sort/so-32-w.png)
+
+---
+
+![sort-64](./report/sort/so-64.png)
+
+![sort-64](./report/sort/so-64-w.png)
+
+---
+
+![sort-128](./report/sort/so-128.png)
+
+![sort-128](./report/sort/so-128-w.png)
 
 ---
 
@@ -89,15 +143,88 @@ Meritve so bile opravljene na procesorju: AMD Ryzen 5600x, z naloženim CachyOS 
 - S(1) ... čas na 1 procesorju
 - S(p) ... čas na p procesorjih
 
+ 
+#### Pohitritev za velikost tabele: 1024 * 1024 * 32
 
-#### MPI4PY:
 
-- S(2) = T(1) / T(2) = 123.038829247 / 17.3453718193 = 7.09346738305
-- S(4) = T(1) / T(4) = 123.038829247 / 35.156544684 = 3.49974180776
+| Št. procesov | Pohitritev: S(p) | 
+|--------------|------------------|
+| 1            | 1.00             |
+| 2            | 1.21             |
+| 4            | 1.38             |
+| 8            | 0.92             |
 
-#### MPI4PY + NUMBA:
-- S(2) = T(1) / T(2) = 123.038829247 / 0.86350794766 = 142.487199545
-- S(4) = T(1) / T(4) = 123.038829247 / 1.05391784967 = 116.744231332
+
+![speedup-32](./report/speedup/s-32.png)
+
+
+![speedup-w-32](./report/speedup/s-32-w.png)
+
+
+---
+
+
+#### Pohitritev za velikost tabele: 1024 * 1024 * 64
+
+| Št. procesov | Pohitritev: S(p) | 
+|--------------|------------------|
+| 1            | 1.00             |
+| 2            | 1.22             |
+| 4            | 1.34             |
+| 8            | 0.99             |
+
+
+![speedup-64](./report/speedup/s-64.png)
+
+
+![speedup-w-64](./report/speedup/s-64-w.png)
+
+
+---
+
+#### Pohitritev za velikost tabele: 1024 * 1024 * 128
+
+| Št. procesov | Pohitritev: S(p) | 
+|--------------|------------------|
+| 1            | 1.00             |
+| 2            | 1.24             |
+| 4            | 1.43             |
+| 8            | 0.87             |
+
+
+![speedup-128](./report/speedup/s-128.png)
+
+
+![speedup-w-128](./report/speedup/s-128-w.png)
+
+---
+
+#### Pohitritev (serijsko, Numba)
+
+##### 1024 * 1024 * 32
+
+| Implementacija | Pohitritev: S(p) | 
+|----------------|------------------|
+| Serijska       | 1.00             |
+| Numba          | 0.60             |
+
+
+##### 1024 * 1024 * 64
+
+| Implementacija | Pohitritev: S(p) | 
+|----------------|------------------|
+| Serijska       | 1.00             |
+| Numba          | 0.70             |
+
+##### 1024 * 1024 * 128
+
+| Implementacija | Pohitritev: S(p) | 
+|----------------|------------------|
+| Serijska       | 1.00             |
+| Numba          | 0.75             |
+
+
+Dejansko ne gre za pohitritev.
 
 ---
 
@@ -110,15 +237,55 @@ Meritve so bile opravljene na procesorju: AMD Ryzen 5600x, z naloženim CachyOS 
 - p ... število procesorjev
 - S(p) ... pohitiritev (angl. speedup) na p-procesorjih
 
-#### MPI4PY:
+#### Karp–Flattova metrika za velikost tabele: 1024 * 1024 * 32
 
-- e(2) = ( (1/S(2)) - (1/2) ) / (1 - (1/2) ) =  ( (1/7.09346738305) - (1/2) ) / (1 - (1/2)) = -0.71805044106
-- e(4) = ( (1/S(4)) - (1/4) ) / (1 - (1/4) ) =  ( (1/3.49974180776) - (1/4) ) / (1 - (1/4)) = 0.04764715224
+| Št. procesov | Karp–Flattova metrika: e | 
+|--------------|--------------------------|
+| 2            | 0.65                     |
+| 4            | 0.63                     |
+| 8            | 1.10                     |
 
-#### MPI4PY + NUMBA:
 
-- e(2) = ( (1/S(2)) - (1/2) ) / (1 - (1/2) ) =  ( (1/142.487199545) - (1/2) ) / (1 - (1/2)) = -0.98596365142
-- e(4) = ( (1/S(4)) - (1/4) ) / (1 - (1/4) ) =  ( (1/116.744231332) - (1/4) ) / (1 - (1/4)) = -0.32191235502
+![Karp–Flattova-metrika-32](./report/karp-flatt/kf-32.png)
+
+
+![Karp–Flattova-metrika-w-32](./report/karp-flatt/kf-32-w.png)
+
+
+---
+
+
+#### Karp–Flattova metrika za velikost tabele: 1024 * 1024 * 64
+
+
+| Št. procesov | Karp–Flattova metrika: e | 
+|--------------|--------------------------|
+| 2            | 0.64                     |
+| 4            | 0.66                     |
+| 8            | 1.01                     |
+
+
+![Karp–Flattova-metrika-64](./report/karp-flatt/kf-64.png)
+
+
+![Karp–Flattova-metrika-w-64](./report/karp-flatt/kf-64-w.png)
+
+--- 
+
+#### Karp–Flattova metrika za velikost tabele: 1024 * 1024 * 128
+
+
+| Št. procesov | Karp–Flattova metrika: e | 
+|--------------|--------------------------|
+| 2            | 0.61                     |
+| 4            | 0.60                     |
+| 8            | 1.17                     |
+
+
+![Karp–Flattova-metrika-128](./report/karp-flatt/kf-128.png)
+
+
+![Karp–Flattova-metrika-w-128](./report/karp-flatt/kf-128-w.png)
 
 
 ---
@@ -126,13 +293,33 @@ Meritve so bile opravljene na procesorju: AMD Ryzen 5600x, z naloženim CachyOS 
 ## Interpretacija rezultatov
 
 
-Iz rezultatov lahko sklepamo naslednje:
-* Pri implementaciji: `MPI4PY`, smo dosegli približno 7x pohitritev pri 2 procesih ter približno 3.5x pri 4 procesih. 
-Karp-Flattova matrika je pokazala vrednost -0.71805044106 pri 2 procesih, kar pomeni superlinearno pohitritev.
-Pri 4 procesih imamo vrednost Karp-Flattove matrike 0.04764715224, kar je bližje 0, kar pomeni zelo majhen efektivni serijski delež in dobro skalabilnost.
-* Pri implementaciji: `MPI4PY` in `NUMBA`, so rezultati rezultati bistveno hitrejši.
-Dosegli smo približno 142× pohitritev pri 2 procesih ter približno 116× pri 4 procesih.
-Karp–Flattova metrika je v obeh primerih negativna (-0.98596365142 in -0.32191235502), kar ponovno pomeni superlinearno pohitritev.
-To kaže, da dobljena pohitritev ni posledica zgolj paralelizacije, temveč tudi optimizacij, ki jih prinese `NUMBA`, kot so JIT (angl. Just-In-Time) prevajanje ter boljša izraba cache-a.
+### Splošne ugotovitve
 
-Zanimivo je, da smo pri 2 procesih dosegli večjo pohitritev kot pri 4 procesih. Razlog za to je najverjetneje povečan MPI overhead pri večjem številu procesov, predvsem zaradi dodatne komunikacije, sinhronizacije ter distribucije podatkov med procesi. Pri 4 procesih se zato več časa porabi za komunikacijo med procesi namesto za samo računanje oz. urejanje in zlivanje podatkov.
+Rezultati meritev jasno kažejo omejeno skalabilnost algoritma sodo-lihega urejanja pri MPI implementaciji. 
+Pri uporabi 2 in 4 procesov opazimo določeno pohitritev glede na izvajanje z enim procesom, vendar je izboljšava relativno majhna. 
+Pri 8 procesih se čas izvajanja ponovno poveča in v vseh primerih postane celo slabši od izvajanja z enim procesom.
+
+To kaže, da pri večjem številu procesov komunikacijski overhead in sinhronizacija med procesi prevladujeta nad koristjo paralelizacije. 
+Sodo liho urejanje zahteva veliko število komunikacijskih korakov med sosednjimi procesi, saj se po vsaki fazi izvaja izmenjava podatkov in sinhronizacija. 
+Zaradi tega se strošek komunikacije z večanjem števila procesov hitro povečuje.
+
+### Primerjava serijskega sorta z Numbo
+
+Posebej zanimiva je primerjava z lokalnim izvajanjem na enem procesorju. 
+Meritve kažejo, da je izvedba z uporabo Numba (uporaba dekoratorja `@njit`) počasnejša od običajne serijske implementacije z uporabo `array.sort()`. 
+Razlog za to je predvsem v tem, da Pythonova metoda `sort()` uporablja zelo optimizirano implementacijo v programskem jeziku C, medtem ko Numba v tem primeru ne prinese večje prednosti, ker predstavlja predvsem t.i. wrapper okoli že obstoječe operacije sortiranja. 
+Posledično dodatna JIT "optimizacija" ne izboljša dejanske učinkovitosti sortiranja.
+
+
+### Zaključek
+
+Rezultati zato dobro demonstrirajo:
+
+* vpliv komunikacijskega overheada v MPI,
+* omejitve algoritma sodo lihega urejanja,
+* zmanjševanje učinkovitosti pri večjem številu procesov.
+
+Karp–Flattova metrika dodatno potrjuje prisotnost velikega deleža komunikacijskega oziroma neparalelizabilnega dela algoritma. 
+Visoke vrednosti metrike kažejo, da se z večanjem števila procesov povečuje predvsem overhead in ne dejanska računska učinkovitost.
+
+

@@ -1,4 +1,3 @@
-from numba import njit
 import numpy as np
 from mpi4py import MPI
 
@@ -13,24 +12,18 @@ def main():
     local_n = N // size
     data = None
 
-    if rank == 0:
-        np.random.seed(SEED)
-        data = np.random.randint(0, N, N, dtype=np.int32)
-        #print(data)
+    np.random.seed(SEED)
+    data = np.random.randint(0, N, N, dtype=np.int32)
+    local_data = data[rank*local_n:rank*local_n+local_n]
+    data = None
 
-
-    local_data = np.zeros(local_n, dtype=np.int32)
-    comm.Scatter(data, local_data, root=0)
-
-    #start = time()
     comm.Barrier()
     start = MPI.Wtime()
 
     odd_even_sort(comm, local_data, local_n)
 
-    #end = time()
-    comm.Barrier()
     end = MPI.Wtime()
+    comm.Barrier()
 
     sorted_data = None
 
@@ -39,15 +32,14 @@ def main():
 
 
     comm.Gather(local_data, sorted_data, root=0)
+
     if rank == 0:
+        print(np.all(sorted_data[:-1] <= sorted_data[1:]))
         print(f"Sorting took: {end - start}")
-        #print(sorted_data)
 
 def odd_even_sort(comm, local_data, local_n):
     local_data.sort()
-    # local_data = np.sort(local_data)
     recv_data = np.empty(local_n, dtype=np.int32)
-
     for phase in range(size):
         partner = choose_partner(phase)
 
@@ -61,60 +53,14 @@ def odd_even_sort(comm, local_data, local_n):
             source=partner
         )
 
+        merged = np.concatenate((local_data, recv_data))
+        merged.partition(local_n)
         if rank < partner:
-            local_data[:] = merge_small(local_data, recv_data)
+            merged[:local_n] = np.sort(merged[:local_n], kind="mergesort")
+            local_data[:] = merged[:local_n]
         else:
-            local_data[:] = merge_large(local_data, recv_data)
-
-@njit(cache=True)
-def merge_large(local, received):
-    n = len(local)
-    result = np.empty(n, dtype=local.dtype)
-    i = j = k = n - 1
-    while i >= 0 and j >= 0 and k >= 0:
-        if local[i] >= received[j]:
-            result[k] = local[i]
-            i -= 1
-        else:
-            result[k] = received[j]
-            j -= 1
-        k -= 1
-
-    while i >= 0 and k >= 0:
-        result[k] = local[i]
-        i -= 1
-        k -= 1
-
-    while j >= 0 and k >= 0:
-        result[k] = received[j]
-        j -= 1
-        k -= 1
-    return result
-
-@njit(cache=True)
-def merge_small(local, received):
-    n = len(local)
-    result = np.empty(n, dtype=local.dtype)
-    i = j = k = 0
-    while i < n and j < n and k < n:
-        if local[i] <= received[j]:
-            result[k] = local[i]
-            i += 1
-        else:
-            result[k] = received[j]
-            j += 1
-        k += 1
-
-    while i < n and k < n:
-        result[k] = local[i]
-        i += 1
-        k += 1
-
-    while j < n and k < n:
-        result[k] = received[j]
-        j += 1
-        k += 1
-    return result
+            merged[local_n:] = np.sort(merged[local_n:], kind="mergesort")
+            local_data[:] = merged[local_n:]
 
 def choose_partner(phase):
     if phase % 2 == 0:
